@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestor de Finanças Pessoais</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f4f4f9;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        .container {
+            background-color: #fff;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            width: 100%;
+            max-width: 600px;
+        }
+        h1, h2 {
+            text-align: center;
+            color: #333;
+        }
+        .form-group {
+            margin-bottom: 15px;
+        }
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+        input, select {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            box-sizing: border-box;
+        }
+        button {
+            width: 100%;
+            padding: 10px;
+            background-color: #28a745;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            font-size: 16px;
+            cursor: pointer;
+        }
+        button:hover {
+            background-color: #218838;
+        }
+        .summary {
+            display: flex;
+            justify-content: space-between;
+            margin: 20px 0;
+            font-size: 18px;
+            font-weight: bold;
+        }
+        .total-positivo { color: #28a745; }
+        .total-negativo { color: #dc3545; }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+        th, td {
+            border: 1px solid #ddd;
+            padding: 10px;
+            text-align: left;
+        }
+        th {
+            background-color: #f2f2f2;
+        }
+        .entrada { color: #28a745; font-weight: bold; }
+        .saida { color: #dc3545; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>Controlo Financeiro</h1>
+    
+    <!-- Formulário de Entrada -->
+    <div class="form-group">
+        <label for="descricao">Descrição</label>
+        <input type="text" id="descricao" placeholder="Ex: Salário, Supermercado...">
+    </div>
+    
+    <div class="form-group">
+        <label for="valor">Valor (€)</label>
+        <input type="number" id="valor" step="0.01" placeholder="0.00">
+    </div>
+    
+    <div class="form-group">
+        <label for="tipo">Tipo</label>
+        <select id="tipo">
+            <option value="entrada">Entrada (Ganho)</option>
+            <option value="saida">Saída (Gasto)</option>
+        </select>
+    </div>
+    
+    <button onclick="adicionarTransacao()">Adicionar Transação</button>
+
+    <!-- Resumo do Total -->
+    <div class="summary">
+        <span>Balanço Total:</span>
+        <span id="total-geral" class="total-positivo">0.00 R$</span>
+    </div>
+
+    <!-- Tabela de Histórico -->
+    <h2>Histórico de Transações</h2>
+    <table>
+        <thead>
+            <tr>
+                <th>Descrição</th>
+                <th>Valor</th>
+                <th>Tipo</th>
+            </tr>
+        </thead>
+        <tbody id="tabela-corpo">
+            <!-- As linhas vão aparecer aqui dinamicamente -->
+        </tbody>
+    </table>
+</div>
+
+<script>
+    // Lista para armazenar as transações na memória
+    let transacoes = [];
+
+    function adicionarTransacao() {
+        const inputDescricao = document.getElementById('descricao');
+        const inputValor = document.getElementById('valor');
+        const inputTipo = document.getElementById('tipo');
+
+        const descricao = inputDescricao.value.trim();
+        const valor = parseFloat(inputValor.value);
+        const tipo = inputTipo.value;
+
+        // Validação simples
+        if (descricao === '' || isNaN(valor) || valor <= 0) {
+            alert('Por favor, preencha todos os campos com valores válidos.');
+            return;
+        }
+
+        // Criar o objeto da transação
+        const novaTransacao = {
+            descricao: descricao,
+            valor: valor,
+            tipo: tipo
+        };
+
+        // Adicionar à lista e atualizar o ecrã
+        transacoes.push(novaTransacao);
+        atualizarInterface();
+
+        // Limpar os campos do formulário
+        inputDescricao.value = '';
+        inputValor.value = '';
+    }
+
+    function atualizarInterface() {
+        const corpoTabela = document.getElementById('tabela-corpo');
+        const elementoTotal = document.getElementById('total-geral');
+        
+        // Limpar tabela existente
+        corpoTabela.innerHTML = '';
+        
+        let total = 0;
+
+        // Percorrer todas as transações
+        transacoes.forEach(t => {
+            const linha = document.createElement('tr');
+            
+            // Definir o texto do tipo e calcular o total
+            let classeTipo = '';
+            let textoTipo = '';
+            
+            if (t.tipo === 'entrada') {
+                total += t.valor;
+                classeTipo = 'entrada';
+                textoTipo = 'Entrada';
+            } else {
+                total -= t.valor;
+                classeTipo = 'saida';
+                textoTipo = 'Saída';
+            }
+
+            // Inserir as colunas na linha
+            linha.innerHTML = `
+                <td>${t.descricao}</td>
+                <td>${t.valor.toFixed(2)} €</td>
+                <td class="${classeTipo}">${textoTipo}</td>
+            `;
+            
+            corpoTabela.appendChild(linha);
+        });
+
+        // Atualizar o valor do balanço total com a cor correta
+        elementoTotal.innerText = `${total.toFixed(2)} €`;
+        if (total >= 0) {
+            elementoTotal.className = 'total-positivo';
+        } else {
+            elementoTotal.className = 'total-negativo';
+        }
+    }
+</script>
+
+</body>
+</html>
